@@ -70,8 +70,7 @@ export default function AboutPage() {
         </div>
         <div className="post-card">
           <p className="post-card-description">
-            不搬运二手资料，不堆砌名词。每篇文章尽量包含可执行命令、可观察现象和下一步练习建议。
-            内容以学习记录为主，追求长期可复用。
+            以学习记录为主，追求长期可复用，尽量包含可执行命令、可观察现象。
           </p>
         </div>
       </section>
