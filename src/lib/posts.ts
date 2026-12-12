@@ -27,6 +27,7 @@ export interface Post {
   date: string;
   updated?: string;
   category: string;
+  badge: string;
   tags: string[];
   content: string;
   readingMinutes: number;
@@ -66,6 +67,7 @@ export function getPostBySlug(slug: string): Post | null {
     date: toDateString(data.date),
     updated: data.updated ? toDateString(data.updated) : undefined,
     category: typeof data.category === "string" ? data.category : "未分类",
+    badge: typeof data.badge === "string" ? data.badge : "",
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     content,
     readingMinutes: estimateReadingMinutes(content),

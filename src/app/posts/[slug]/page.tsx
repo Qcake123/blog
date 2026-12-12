@@ -47,6 +47,7 @@ export default async function PostPage({ params }: PostPageProps) {
       </Link>
       <header className="post-header">
         <h1>{post.title}</h1>
+        {post.badge && <span className="post-badge">{post.badge}</span>}
         <div className="post-meta">
           <span className="meta-item">
             <CalendarDays size={15} aria-hidden="true" />

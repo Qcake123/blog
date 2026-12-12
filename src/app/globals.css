@@ -403,6 +403,24 @@ img {
   gap: 0.3rem;
 }
 
+.post-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 0.18rem 0.48rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.post-card .post-badge {
+  margin-top: 0.7rem;
+}
+
 .category-link {
   color: var(--muted);
   text-decoration: none;
@@ -564,6 +582,10 @@ img {
 
 .post-header .post-meta {
   font-size: 0.9rem;
+}
+
+.post-header .post-badge {
+  margin-top: 0.75rem;
 }
 
 .post-header .tag-row {
@@ -755,6 +777,10 @@ img {
   color: var(--accent);
 }
 
+.archive-list .post-badge {
+  flex: 0 0 auto;
+}
+
 .search-view {
   max-width: 760px;
 }
@@ -825,6 +851,10 @@ img {
   font-size: 1.05rem;
   line-height: 1.4;
   letter-spacing: 0;
+}
+
+.search-result .post-badge {
+  margin-bottom: 0.4rem;
 }
 
 .search-result p {

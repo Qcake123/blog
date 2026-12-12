@@ -28,6 +28,7 @@ export default function PostCard({ post }: PostCardProps) {
           <span>{post.category}</span>
         </Link>
       </div>
+      {post.badge && <span className="post-badge">{post.badge}</span>}
       <h2 className="post-card-title">{post.title}</h2>
       <p className="post-card-description">{post.description}</p>
       <div className="post-card-footer">

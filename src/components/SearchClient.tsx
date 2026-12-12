@@ -65,6 +65,7 @@ export default function SearchClient({ posts }: SearchClientProps) {
             >
               <div>
                 <h2>{post.title}</h2>
+                {post.badge && <span className="post-badge">{post.badge}</span>}
                 <p>{post.description}</p>
               </div>
               <span>{post.date}</span>

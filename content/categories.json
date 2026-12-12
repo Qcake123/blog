@@ -1,0 +1,27 @@
+[
+  {
+    "name": "逆向分析",
+    "slug": "reverse-engineering",
+    "description": "调试器、静态分析、PE/ELF、CrackMe 与 Writeup。"
+  },
+  {
+    "name": "编程开发",
+    "slug": "programming",
+    "description": "语言、项目实践、代码组织与工程方法。"
+  },
+  {
+    "name": "安全研究",
+    "slug": "security",
+    "description": "漏洞、协议、系统安全与攻防思考。"
+  },
+  {
+    "name": "工具效率",
+    "slug": "tools",
+    "description": "软件、脚本、自动化与工作流整理。"
+  },
+  {
+    "name": "读书笔记",
+    "slug": "reading",
+    "description": "书摘、课程记录与知识沉淀。"
+  }
+]

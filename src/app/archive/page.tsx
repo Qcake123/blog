@@ -47,6 +47,9 @@ export default function ArchivePage() {
                     {monthPosts.map((post) => (
                       <li key={post.slug}>
                         <time dateTime={post.date}>{post.date}</time>
+                        {post.badge && (
+                          <span className="post-badge">{post.badge}</span>
+                        )}
                         <Link href={`/posts/${post.slug}/`}>{post.title}</Link>
                       </li>
                     ))}
