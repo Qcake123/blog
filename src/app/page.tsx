@@ -33,7 +33,7 @@ export default function HomePage() {
     <>
       <section className="home-intro">
         <div className="intro-copy">
-          <p className="eyebrow">Q's Tech Notes</p>
+          <p className="eyebrow">Q⚪'s Tech Notes</p>
           <h1>Q饼的技术小站</h1>
           <p className="intro-text">
             逆向分析是主要学习方向，也记录编程开发、安全研究、工具效率和读书笔记。

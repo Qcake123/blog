@@ -25,7 +25,7 @@ export default function Header() {
           <BrandMark />
           <span className="brand-text">
             <strong>Q饼的技术小站</strong>
-            <small>Q's Tech Notes</small>
+            <small>Q⚪'s Tech Notes</small>
           </span>
         </Link>
 
