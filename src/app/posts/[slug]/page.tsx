@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Clock } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock, Folder } from "lucide-react";
 import PostContent from "@/components/PostContent";
 import TagPill from "@/components/TagPill";
+import { getCategorySlug } from "@/lib/categories";
 import { getAllPosts, getPostBySlug } from "@/lib/posts";
 
 interface PostPageProps {
@@ -55,6 +56,13 @@ export default async function PostPage({ params }: PostPageProps) {
             <Clock size={15} aria-hidden="true" />
             <span>{post.readingMinutes} 分钟阅读</span>
           </span>
+          <Link
+            href={`/categories/${getCategorySlug(post.category)}/`}
+            className="meta-item category-link"
+          >
+            <Folder size={15} aria-hidden="true" />
+            <span>{post.category}</span>
+          </Link>
         </div>
         <div className="tag-row">
           {post.tags.map((tag) => (

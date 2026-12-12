@@ -250,7 +250,7 @@ img {
 
 .intro-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -318,6 +318,53 @@ img {
   gap: 1rem;
 }
 
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.category-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 164px;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.category-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.category-card-title {
+  margin-top: 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.category-card-count {
+  margin-top: 0.25rem;
+  color: var(--accent-warm);
+  font-size: 0.82rem;
+}
+
+.category-card-description {
+  margin-top: auto;
+  padding-top: 0.7rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
 .post-list {
   display: grid;
   gap: 1rem;
@@ -354,6 +401,15 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+}
+
+.category-link {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.category-link:hover {
+  color: var(--accent-blue);
 }
 
 .post-card-title {
@@ -648,6 +704,143 @@ img {
   text-align: center;
 }
 
+.archive-year + .archive-year {
+  margin-top: -1rem;
+}
+
+.archive-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.archive-month {
+  margin-top: 1.1rem;
+}
+
+.archive-month h3 {
+  margin: 0 0 0.55rem;
+  color: var(--muted);
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.archive-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.archive-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.archive-list time {
+  flex: 0 0 auto;
+  min-width: 7.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.archive-list a {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.archive-list a:hover {
+  color: var(--accent);
+}
+
+.search-view {
+  max-width: 760px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.search-box:focus-within {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.search-box input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.search-box input::placeholder {
+  color: var(--muted);
+}
+
+.search-hint,
+.search-result-count {
+  margin: 1rem 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.search-results {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.search-result {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.16s ease;
+}
+
+.search-result:hover {
+  border-color: var(--accent);
+}
+
+.search-result h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.search-result p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.search-result > span {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
 @media (max-width: 720px) {
   :root {
     --gutter: 1rem;
@@ -708,12 +901,26 @@ img {
   }
 
   .intro-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .stat {
     min-height: 72px;
     padding: 0.7rem;
+  }
+
+  .archive-list li {
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .archive-list time {
+    min-width: 0;
+  }
+
+  .search-result {
+    flex-direction: column;
+    gap: 0.5rem;
   }
 
   .footer-inner {

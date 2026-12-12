@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { BookOpen, Code2, Crosshair, Terminal } from "lucide-react";
+import Link from "next/link";
+import { BookOpen, Code2, Crosshair, FileText, ShieldCheck, Wrench } from "lucide-react";
 import { withBasePath } from "@/lib/asset-path";
+import { getAllCategories } from "@/lib/categories";
 import { getSiteProfile } from "@/lib/profile";
 
 export const metadata: Metadata = {
@@ -8,31 +10,17 @@ export const metadata: Metadata = {
   description: "关于本站与作者。",
 };
 
-const roadmap = [
-  {
-    icon: Terminal,
-    title: "工具链",
-    text: "x64dbg、Ghidra、PE-bear、Process Monitor 等常用工具的配置与用法。",
-  },
-  {
-    icon: Code2,
-    title: "基础能力",
-    text: "汇编、C/C++ 逆向对应关系、调用约定、PE/ELF 结构与内存模型。",
-  },
-  {
-    icon: Crosshair,
-    title: "实战练习",
-    text: "CrackMe、CTF 逆向题、恶意样本分析的 Writeup 与复盘。",
-  },
-  {
-    icon: BookOpen,
-    title: "输出倒逼输入",
-    text: "把每个知识点写成可复现的文章，留下自己的成长轨迹。",
-  },
-];
+const categoryIcons = {
+  "reverse-engineering": Crosshair,
+  programming: Code2,
+  security: ShieldCheck,
+  tools: Wrench,
+  reading: BookOpen,
+};
 
 export default function AboutPage() {
   const profile = getSiteProfile();
+  const categories = getAllCategories();
 
   return (
     <>
@@ -51,17 +39,26 @@ export default function AboutPage() {
 
       <section className="section">
         <div className="section-heading">
-          <h2>学习路线</h2>
+          <h2>学习方向</h2>
         </div>
-        <div className="post-grid">
-          {roadmap.map((item) => {
-            const Icon = item.icon;
+        <div className="category-grid">
+          {categories.map((category) => {
+            const Icon =
+              categoryIcons[category.slug as keyof typeof categoryIcons] ??
+              FileText;
             return (
-              <div className="post-card" key={item.title}>
+              <Link
+                key={category.slug}
+                href={`/categories/${category.slug}/`}
+                className="category-card"
+              >
                 <Icon size={22} color="var(--accent)" aria-hidden="true" />
-                <h2 className="post-card-title">{item.title}</h2>
-                <p className="post-card-description">{item.text}</p>
-              </div>
+                <span className="category-card-title">{category.name}</span>
+                <span className="category-card-count">{category.count} 篇</span>
+                <span className="category-card-description">
+                  {category.description}
+                </span>
+              </Link>
             );
           })}
         </div>
@@ -74,7 +71,7 @@ export default function AboutPage() {
         <div className="post-card">
           <p className="post-card-description">
             不搬运二手资料，不堆砌名词。每篇文章尽量包含可执行命令、可观察现象和下一步练习建议。
-            当前版本先把内容和检索做好，评论、搜索和 RSS 之后再逐步加入。
+            内容以学习记录为主，追求长期可复用。
           </p>
         </div>
       </section>

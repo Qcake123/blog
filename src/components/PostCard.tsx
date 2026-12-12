@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Clock } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock, Folder } from "lucide-react";
+import { getCategorySlug } from "@/lib/categories";
 import type { Post } from "@/lib/posts";
 import TagPill from "./TagPill";
 
@@ -19,6 +20,13 @@ export default function PostCard({ post }: PostCardProps) {
           <Clock size={14} aria-hidden="true" />
           <span>{post.readingMinutes} 分钟阅读</span>
         </span>
+        <Link
+          href={`/categories/${getCategorySlug(post.category)}/`}
+          className="meta-item category-link"
+        >
+          <Folder size={14} aria-hidden="true" />
+          <span>{post.category}</span>
+        </Link>
       </div>
       <h2 className="post-card-title">{post.title}</h2>
       <p className="post-card-description">{post.description}</p>

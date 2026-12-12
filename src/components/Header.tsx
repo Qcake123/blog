@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import BrandMark from "./BrandMark";
 import ThemeToggle from "./ThemeToggle";
 
 const navItems = [
   { href: "/", label: "首页" },
   { href: "/posts/", label: "文章" },
+  { href: "/categories/", label: "分类" },
   { href: "/tags/", label: "标签" },
+  { href: "/archive/", label: "归档" },
   { href: "/about/", label: "关于" },
 ];
 
@@ -22,8 +24,8 @@ export default function Header() {
         <Link href="/" className="brand" onClick={() => setMenuOpen(false)}>
           <BrandMark />
           <span className="brand-text">
-            <strong>逆向笔记</strong>
-            <small>Reverse Notes</small>
+            <strong>Q饼的技术小站</strong>
+            <small>Q's Tech Notes</small>
           </span>
         </Link>
 
@@ -36,6 +38,15 @@ export default function Header() {
         </nav>
 
         <div className="header-actions">
+          <Link
+            href="/search/"
+            className="icon-button"
+            aria-label="搜索"
+            title="搜索"
+            onClick={() => setMenuOpen(false)}
+          >
+            <Search size={18} />
+          </Link>
           <button
             type="button"
             className="icon-button nav-toggle"
