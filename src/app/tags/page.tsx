@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import TagPill from "@/components/TagPill";
-import { getAllTags } from "@/lib/posts";
+import Link from "next/link";
+import { Tag } from "lucide-react";
+import { getAllTags, getTagSlug } from "@/lib/posts";
 
 export const metadata: Metadata = {
   title: "标签",
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 
 export default function TagsPage() {
   const tags = getAllTags();
+  const maxCount = Math.max(...tags.map((tag) => tag.count), 1);
 
   return (
     <>
@@ -18,10 +20,21 @@ export default function TagsPage() {
       </section>
       <section className="section">
         {tags.length > 0 ? (
-          <div className="tag-cloud">
-            {tags.map((tag) => (
-              <TagPill key={tag.name} name={tag.name} count={tag.count} />
-            ))}
+          <div className="tag-cloud tag-cloud-weighted">
+            {tags.map((tag) => {
+              const level = Math.max(1, Math.ceil((tag.count / maxCount) * 5));
+              return (
+                <Link
+                  key={tag.name}
+                  href={`/tags/${getTagSlug(tag.name)}/`}
+                  className={`tag-cloud-item tag-level-${level}`}
+                >
+                  <Tag size={14} aria-hidden="true" />
+                  <span>{tag.name}</span>
+                  <span className="tag-cloud-count">{tag.count}</span>
+                </Link>
+              );
+            })}
           </div>
         ) : (
           <div className="empty-state">还没有标签。</div>
