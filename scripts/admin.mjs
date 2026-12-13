@@ -466,6 +466,7 @@ const adminHtml = `<!doctype html>
     <nav id="tabs">
       <button class="tab active" data-panel="posts">文章</button>
       <button class="tab" data-panel="tags">标签</button>
+      <button class="tab" data-panel="badges">标记</button>
       <button class="tab" data-panel="categories">分类</button>
       <button class="tab" data-panel="timeline">时间线</button>
       <button class="tab" data-panel="profile">简介</button>
@@ -483,7 +484,6 @@ const adminHtml = `<!doctype html>
             <label>标记</label>
             <div class="combo"><input name="badge" placeholder="选择或填写标记" /><button type="button" class="choice-toggle" data-combo-toggle="badgeMenu">▾</button></div>
             <div class="choice-menu" id="badgeMenu" hidden></div>
-            <button type="button" class="primary" id="newBadgeButton">新建标记</button>
             <label>标签</label>
             <div class="combo"><input name="tags" placeholder="选择或填写标签，多个用逗号分隔" /><button type="button" class="choice-toggle" data-combo-toggle="tagMenu">▾</button></div>
             <div class="choice-menu" id="tagMenu" hidden></div>
@@ -507,6 +507,17 @@ const adminHtml = `<!doctype html>
             <div class="actions"><button class="primary" type="submit">保存</button></div>
           </form>
           <div class="card"><h2>现有标签</h2><div id="tagList"></div></div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-badges">
+        <div class="grid">
+          <form class="card" id="badgeForm">
+            <h2>新建标记</h2>
+            <label>标记名</label><input name="name" required />
+            <div class="actions"><button class="primary" type="submit">保存</button></div>
+          </form>
+          <div class="card"><h2>现有标记</h2><div id="badgeList"></div></div>
         </div>
       </section>
 
@@ -619,6 +630,11 @@ const adminHtml = `<!doctype html>
         '<div class="item"><div><strong>' + tag.name + '</strong><small>' + tag.count + ' 篇文章</small></div><button class="danger" data-delete-tag="' + tag.name + '">删除</button></div>'
       ).join('') : '<div class="item"><small>暂无标签</small></div>';
 
+      const badgeList = document.getElementById('badgeList');
+      badgeList.innerHTML = state.badges.length ? state.badges.map((badge) =>
+        '<div class="item"><div><strong>' + badge + '</strong></div><button class="danger" data-delete-badge="' + badge + '">删除</button></div>'
+      ).join('') : '<div class="item"><small>暂无标记</small></div>';
+
       const categoryList = document.getElementById('categoryList');
       categoryList.innerHTML = state.categories.length ? state.categories.map((category) =>
         '<div class="item"><div><strong>' + category.name + '</strong><small>' + category.slug + '</small></div><button class="danger" data-delete-category="' + category.slug + '">删除</button></div>'
@@ -670,6 +686,7 @@ const adminHtml = `<!doctype html>
     document.addEventListener('click', async (event) => {
       const post = event.target.closest('[data-delete-post]');
       const tag = event.target.closest('[data-delete-tag]');
+      const badge = event.target.closest('[data-delete-badge]');
       const category = event.target.closest('[data-delete-category]');
       const timeline = event.target.closest('[data-delete-timeline]');
       const imageSource = event.target.closest('[data-delete-image-source]');
@@ -679,6 +696,10 @@ const adminHtml = `<!doctype html>
       }
       if (tag && confirm('确定删除这个标签？会从所有文章中移除。')) {
         try { await api('DELETE', '/api/tags', { name: tag.dataset.deleteTag }); showStatus('已删除，等待确认更新'); await load(); }
+        catch (error) { showStatus(error.message, true); }
+      }
+      if (badge && confirm('确定删除这个标记？')) {
+        try { await api('DELETE', '/api/badges', { name: badge.dataset.deleteBadge }); showStatus('已删除，等待确认更新'); await load(); }
         catch (error) { showStatus(error.message, true); }
       }
       if (category && confirm('确定删除这个分类？')) {
@@ -707,6 +728,7 @@ const adminHtml = `<!doctype html>
 
     submitForm('postForm', '/api/posts');
     submitForm('tagForm', '/api/tags');
+    submitForm('badgeForm', '/api/badges');
     submitForm('categoryForm', '/api/categories');
     submitForm('timelineForm', '/api/timeline');
     submitForm('profileForm', '/api/profile');
@@ -723,18 +745,6 @@ const adminHtml = `<!doctype html>
     document.addEventListener('click', (event) => {
       if (!event.target.closest('.choice-menu') && !event.target.closest('.choice-toggle')) {
         document.querySelectorAll('.choice-menu').forEach((item) => { item.hidden = true; });
-      }
-    });
-    document.getElementById('newBadgeButton').addEventListener('click', async () => {
-      const name = prompt('请输入新标记名称');
-      if (!name) return;
-      try {
-        await api('POST', '/api/badges', { name });
-        await load();
-        document.querySelector('input[name="badge"]').value = name;
-        showStatus('标记已新建');
-      } catch (error) {
-        showStatus(error.message, true);
       }
     });
     const contentInput = document.querySelector('textarea[name="content"]');
@@ -761,7 +771,7 @@ const adminHtml = `<!doctype html>
           });
           try {
             const payload = await api('POST', '/api/images', { filename: file.name, data: dataUrl });
-            insertAtCursor(contentInput, '![图片](' + payload.path + ')\n');
+            insertAtCursor(contentInput, '![图片](' + payload.path + ')\\n');
           } catch (error) {
             showStatus(error.message, true);
           }
