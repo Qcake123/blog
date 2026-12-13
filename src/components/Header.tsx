@@ -12,6 +12,7 @@ const navItems = [
   { href: "/categories/", label: "分类" },
   { href: "/tags/", label: "标签" },
   { href: "/archive/", label: "归档" },
+  { href: "/timeline/", label: "时间线" },
   { href: "/about/", label: "关于" },
 ];
 

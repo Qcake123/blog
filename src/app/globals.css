@@ -777,6 +777,49 @@ img {
   color: var(--accent);
 }
 
+.timeline-list {
+  display: grid;
+  gap: 1.4rem;
+  max-width: 760px;
+  margin-left: 0.5rem;
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--border);
+}
+
+.timeline-item {
+  position: relative;
+}
+
+.timeline-item::before {
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  left: -2.08rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.timeline-item time {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.timeline-item h2 {
+  margin: 0.3rem 0 0.35rem;
+  font-size: 1.08rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.timeline-item p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.75;
+}
+
 .archive-list .post-badge {
   flex: 0 0 auto;
 }
