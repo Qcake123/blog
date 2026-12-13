@@ -20,7 +20,8 @@ const CATEGORIES_FILE = path.join(CONTENT_DIR, "categories.json");
 const TAGS_FILE = path.join(CONTENT_DIR, "tags.json");
 const TIMELINE_FILE = path.join(CONTENT_DIR, "timeline.json");
 const PROFILE_FILE = path.join(CONTENT_DIR, "profile.md");
-const IMAGE_SOURCE_DIRS = ["C:\\Users\\28970\\Documents\\Obsidian Vault"];
+const IMAGE_SOURCES_FILE = path.join(CONTENT_DIR, "image-sources.json");
+const DEFAULT_IMAGE_SOURCE = "C:\\Users\\28970\\Documents\\Obsidian Vault";
 
 function readJson(file, fallback) {
   try {
@@ -28,6 +29,17 @@ function readJson(file, fallback) {
   } catch {
     return fallback;
   }
+}
+
+function readImageSources() {
+  const sources = readJson(IMAGE_SOURCES_FILE, [DEFAULT_IMAGE_SOURCE]);
+  return Array.isArray(sources)
+    ? sources.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim())
+    : [DEFAULT_IMAGE_SOURCE];
+}
+
+function writeImageSources(sources) {
+  writeJson(IMAGE_SOURCES_FILE, sources);
 }
 
 function writeJson(file, value) {
@@ -113,6 +125,7 @@ function readState() {
     tags: readTagState(),
     categories: readJson(CATEGORIES_FILE, []),
     timeline: readJson(TIMELINE_FILE, []),
+    imageSources: readImageSources(),
     profile: {
       nickname: profile.data.nickname ?? "",
       avatar: profile.data.avatar ?? "",
@@ -267,6 +280,22 @@ function deleteCategory(slug) {
   );
 }
 
+function addImageSource(source) {
+  const folder = String(source ?? "").trim();
+  if (!folder) {
+    throw new Error("文件夹路径不能为空");
+  }
+  const sources = readImageSources();
+  if (sources.includes(folder)) {
+    throw new Error("文件夹已存在");
+  }
+  writeImageSources([...sources, folder]);
+}
+
+function removeImageSource(source) {
+  writeImageSources(readImageSources().filter((item) => item !== source));
+}
+
 function createTimeline(input) {
   const timeline = readJson(TIMELINE_FILE, []);
   const date = input.date || new Date().toISOString().slice(0, 10);
@@ -317,7 +346,7 @@ function saveImage(input) {
 
 function findImageFile(name) {
   const fileName = path.basename(name);
-  for (const sourceDir of IMAGE_SOURCE_DIRS) {
+  for (const sourceDir of readImageSources()) {
     const direct = path.join(sourceDir, fileName);
     if (fs.existsSync(direct)) {
       return direct;
@@ -414,6 +443,7 @@ const adminHtml = `<!doctype html>
       <button class="tab" data-panel="categories">分类</button>
       <button class="tab" data-panel="timeline">时间线</button>
       <button class="tab" data-panel="profile">简介</button>
+      <button class="tab" data-panel="settings">设置</button>
     </nav>
     <main>
       <section class="panel active" id="panel-posts">
@@ -486,11 +516,22 @@ const adminHtml = `<!doctype html>
         </form>
       </section>
 
+      <section class="panel" id="panel-settings">
+        <div class="grid">
+          <form class="card" id="imageSourceForm">
+            <h2>添加图片源文件夹</h2>
+            <label>文件夹路径</label><input name="source" placeholder="例如：D:\图片" required />
+            <div class="actions"><button class="primary" type="submit">添加</button></div>
+          </form>
+          <div class="card"><h2>现有图片源文件夹</h2><div id="imageSourceList"></div></div>
+        </div>
+      </section>
+
       <div id="status" class="status" hidden></div>
     </main>
   </div>
   <script>
-    let state = { posts:[], tags:[], categories:[], timeline:[], profile:{} };
+    let state = { posts:[], tags:[], categories:[], timeline:[], profile:{}, imageSources:[] };
     const status = document.getElementById('status');
 
     function showStatus(message, isError) {
@@ -545,6 +586,11 @@ const adminHtml = `<!doctype html>
         '<div class="item"><div><strong>' + item.title + '</strong><small>' + item.date + '</small></div><button class="danger" data-delete-timeline="' + index + '">删除</button></div>'
       ).join('') : '<div class="item"><small>暂无时间线</small></div>';
 
+      const imageSourceList = document.getElementById('imageSourceList');
+      imageSourceList.innerHTML = state.imageSources.length ? state.imageSources.map((source) =>
+        '<div class="item"><div><strong>' + source + '</strong></div><button class="danger" data-delete-image-source="' + source + '">删除</button></div>'
+      ).join('') : '<div class="item"><small>还没有图片源文件夹</small></div>';
+
       const categorySelect = document.querySelector('select[name="category"]');
       fillSelect(categorySelect, state.categories, 'name', 'name');
       document.querySelector('input[name="nickname"]').value = state.profile.nickname || '';
@@ -574,6 +620,7 @@ const adminHtml = `<!doctype html>
       const tag = event.target.closest('[data-delete-tag]');
       const category = event.target.closest('[data-delete-category]');
       const timeline = event.target.closest('[data-delete-timeline]');
+      const imageSource = event.target.closest('[data-delete-image-source]');
       if (post && confirm('确定删除这篇文章？')) {
         try { await api('DELETE', '/api/posts', { slug: post.dataset.deletePost }); showStatus('已删除，等待确认更新'); await load(); }
         catch (error) { showStatus(error.message, true); }
@@ -588,6 +635,10 @@ const adminHtml = `<!doctype html>
       }
       if (timeline && confirm('确定删除这条时间线？')) {
         try { await api('DELETE', '/api/timeline', { index: Number(timeline.dataset.deleteTimeline) }); showStatus('已删除，等待确认更新'); await load(); }
+        catch (error) { showStatus(error.message, true); }
+      }
+      if (imageSource && confirm('确定删除这个图片源文件夹？')) {
+        try { await api('DELETE', '/api/image-sources', { source: imageSource.dataset.deleteImageSource }); showStatus('已删除'); await load(); }
         catch (error) { showStatus(error.message, true); }
       }
     });
@@ -607,6 +658,7 @@ const adminHtml = `<!doctype html>
     submitForm('categoryForm', '/api/categories');
     submitForm('timelineForm', '/api/timeline');
     submitForm('profileForm', '/api/profile');
+    submitForm('imageSourceForm', '/api/image-sources');
     const contentInput = document.querySelector('textarea[name="content"]');
     function insertAtCursor(textarea, text) {
       const start = textarea.selectionStart ?? textarea.value.length;
@@ -746,6 +798,18 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/resolve-images") {
       const result = resolveObsidianImages(String(body.markdown ?? ""));
       sendJson(res, 200, { ok: true, ...result });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/image-sources") {
+      addImageSource(body.source);
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === "DELETE" && url.pathname === "/api/image-sources") {
+      removeImageSource(body.source);
+      sendJson(res, 200, { ok: true });
       return;
     }
 
