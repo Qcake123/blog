@@ -445,7 +445,7 @@ const adminHtml = `<!doctype html>
     .combo { display:flex; gap:.4rem; }
     .combo input { flex:1; }
     .choice-toggle { width:40px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); }
-    .choice-menu { position:relative; margin-top:.3rem; border:1px solid var(--border); border-radius:6px; background:var(--surface); box-shadow:0 6px 20px rgba(0,0,0,.08); }
+    .choice-menu { position:relative; margin-top:.3rem; max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:6px; background:var(--surface); box-shadow:0 6px 20px rgba(0,0,0,.08); }
     .choice-option { padding:.45rem .65rem; border-bottom:1px solid var(--border); cursor:pointer; }
     .choice-option:last-child { border-bottom:0; }
     .choice-option:hover { background:var(--bg); }
@@ -480,7 +480,9 @@ const adminHtml = `<!doctype html>
             <label>标题</label><input name="title" required />
             <label>摘要</label><input name="description" />
             <label>日期</label><input name="date" type="date" />
-            <label>分类</label><select name="category"></select>
+            <label>分类</label>
+            <div class="combo"><input name="category" placeholder="选择或填写分类" /><button type="button" class="choice-toggle" data-combo-toggle="categoryMenu">▾</button></div>
+            <div class="choice-menu" id="categoryMenu" hidden></div>
             <label>标记</label>
             <div class="combo"><input name="badge" placeholder="选择或填写标记" /><button type="button" class="choice-toggle" data-combo-toggle="badgeMenu">▾</button></div>
             <div class="choice-menu" id="badgeMenu" hidden></div>
@@ -653,14 +655,15 @@ const adminHtml = `<!doctype html>
       renderChoiceMenu('badgeMenu', state.badges, (value) => {
         document.querySelector('input[name="badge"]').value = value;
       });
+      renderChoiceMenu('categoryMenu', state.categories.map((category) => category.name), (value) => {
+        document.querySelector('input[name="category"]').value = value;
+      });
       renderChoiceMenu('tagMenu', state.tags.map((tag) => tag.name), (value) => {
         const input = document.querySelector('input[name="tags"]');
         const current = input.value.split(/[,，]/).map((item) => item.trim()).filter(Boolean);
         input.value = current.includes(value) ? current.join(', ') : [...current, value].join(', ');
       });
 
-      const categorySelect = document.querySelector('select[name="category"]');
-      fillSelect(categorySelect, state.categories, 'name', 'name');
       document.querySelector('input[name="nickname"]').value = state.profile.nickname || '';
       document.querySelector('input[name="avatar"]').value = state.profile.avatar || '';
       document.querySelector('textarea[name="bio"]').value = state.profile.bio || '';
