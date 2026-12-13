@@ -18,6 +18,7 @@ const CONTENT_DIR = path.join(ROOT, "content");
 const POSTS_DIR = path.join(CONTENT_DIR, "posts");
 const CATEGORIES_FILE = path.join(CONTENT_DIR, "categories.json");
 const TAGS_FILE = path.join(CONTENT_DIR, "tags.json");
+const BADGES_FILE = path.join(CONTENT_DIR, "badges.json");
 const TIMELINE_FILE = path.join(CONTENT_DIR, "timeline.json");
 const PROFILE_FILE = path.join(CONTENT_DIR, "profile.md");
 const IMAGE_SOURCES_FILE = path.join(CONTENT_DIR, "image-sources.json");
@@ -117,6 +118,23 @@ function readTagState() {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
+function readBadges() {
+  const badges = readJson(BADGES_FILE, ["AI示例"]);
+  return Array.isArray(badges) ? badges.filter((item) => typeof item === "string").map(String) : ["AI示例"];
+}
+
+function addBadge(name) {
+  const badge = String(name ?? "").trim();
+  if (!badge) {
+    throw new Error("标记不能为空");
+  }
+  const badges = readBadges();
+  if (badges.includes(badge)) {
+    throw new Error("标记已存在");
+  }
+  writeJson(BADGES_FILE, [...badges, badge]);
+}
+
 function readState() {
   const profileRaw = fs.readFileSync(PROFILE_FILE, "utf8");
   const profile = matter(profileRaw);
@@ -126,6 +144,7 @@ function readState() {
     categories: readJson(CATEGORIES_FILE, []),
     timeline: readJson(TIMELINE_FILE, []),
     imageSources: readImageSources(),
+    badges: readBadges(),
     profile: {
       nickname: profile.data.nickname ?? "",
       avatar: profile.data.avatar ?? "",
@@ -423,6 +442,13 @@ const adminHtml = `<!doctype html>
     .primary, .danger { border:0; border-radius:6px; padding:.5rem .8rem; color:#fff; }
     .primary { background:var(--accent); }
     .danger { background:var(--danger); }
+    .combo { display:flex; gap:.4rem; }
+    .combo input { flex:1; }
+    .choice-toggle { width:40px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); }
+    .choice-menu { position:relative; margin-top:.3rem; border:1px solid var(--border); border-radius:6px; background:var(--surface); box-shadow:0 6px 20px rgba(0,0,0,.08); }
+    .choice-option { padding:.45rem .65rem; border-bottom:1px solid var(--border); cursor:pointer; }
+    .choice-option:last-child { border-bottom:0; }
+    .choice-option:hover { background:var(--bg); }
     .header-actions { display:flex; align-items:center; gap:.6rem; }
     .header-actions span { color:var(--muted); font-size:.82rem; }
     .item { display:flex; align-items:center; justify-content:space-between; gap:.7rem; padding:.65rem 0; border-bottom:1px solid var(--border); }
@@ -454,9 +480,13 @@ const adminHtml = `<!doctype html>
             <label>摘要</label><input name="description" />
             <label>日期</label><input name="date" type="date" />
             <label>分类</label><select name="category"></select>
-            <label>标记</label><input name="badge" placeholder="例如：AI示例" />
-            <label>标签</label><input name="tags" placeholder="用逗号分隔" />
-            <label>英文短名</label><input name="slug" placeholder="留空则自动生成" />
+            <label>标记</label>
+            <div class="combo"><input name="badge" placeholder="选择或填写标记" /><button type="button" class="choice-toggle" data-combo-toggle="badgeMenu">▾</button></div>
+            <div class="choice-menu" id="badgeMenu" hidden></div>
+            <button type="button" class="primary" id="newBadgeButton">新建标记</button>
+            <label>标签</label>
+            <div class="combo"><input name="tags" placeholder="选择或填写标签，多个用逗号分隔" /><button type="button" class="choice-toggle" data-combo-toggle="tagMenu">▾</button></div>
+            <div class="choice-menu" id="tagMenu" hidden></div>
             <label>正文 Markdown</label><textarea name="content" required></textarea>
             <small style="display:block;margin-top:.35rem;color:var(--muted);font-size:.8rem">可直接 Ctrl+V 粘贴图片；Obsidian 的 ![[图片名]] 会自动解析。</small>
             <div class="actions"><button class="primary" type="submit">保存</button></div>
@@ -531,7 +561,7 @@ const adminHtml = `<!doctype html>
     </main>
   </div>
   <script>
-    let state = { posts:[], tags:[], categories:[], timeline:[], profile:{}, imageSources:[] };
+    let state = { posts:[], tags:[], categories:[], timeline:[], profile:{}, imageSources:[], badges:[] };
     const status = document.getElementById('status');
 
     function showStatus(message, isError) {
@@ -565,6 +595,19 @@ const adminHtml = `<!doctype html>
       }).join('');
     }
 
+    function renderChoiceMenu(menuId, options, onSelect) {
+      const menu = document.getElementById(menuId);
+      menu.innerHTML = options.length ? options.map((option) =>
+        '<div class="choice-option" data-value="' + option + '">' + option + '</div>'
+      ).join('') : '<div class="choice-option">暂无选项</div>';
+      menu.querySelectorAll('.choice-option').forEach((option) => {
+        option.addEventListener('click', () => {
+          if (option.dataset.value) onSelect(option.dataset.value);
+          menu.hidden = true;
+        });
+      });
+    }
+
     function render() {
       const postList = document.getElementById('postList');
       postList.innerHTML = state.posts.length ? state.posts.map((post) =>
@@ -590,6 +633,15 @@ const adminHtml = `<!doctype html>
       imageSourceList.innerHTML = state.imageSources.length ? state.imageSources.map((source) =>
         '<div class="item"><div><strong>' + source + '</strong></div><button class="danger" data-delete-image-source="' + source + '">删除</button></div>'
       ).join('') : '<div class="item"><small>还没有图片源文件夹</small></div>';
+
+      renderChoiceMenu('badgeMenu', state.badges, (value) => {
+        document.querySelector('input[name="badge"]').value = value;
+      });
+      renderChoiceMenu('tagMenu', state.tags.map((tag) => tag.name), (value) => {
+        const input = document.querySelector('input[name="tags"]');
+        const current = input.value.split(/[,，]/).map((item) => item.trim()).filter(Boolean);
+        input.value = current.includes(value) ? current.join(', ') : [...current, value].join(', ');
+      });
 
       const categorySelect = document.querySelector('select[name="category"]');
       fillSelect(categorySelect, state.categories, 'name', 'name');
@@ -659,6 +711,32 @@ const adminHtml = `<!doctype html>
     submitForm('timelineForm', '/api/timeline');
     submitForm('profileForm', '/api/profile');
     submitForm('imageSourceForm', '/api/image-sources');
+    document.querySelectorAll('[data-combo-toggle]').forEach((button) => {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const menu = document.getElementById(button.dataset.comboToggle);
+        const isHidden = menu.hidden;
+        document.querySelectorAll('.choice-menu').forEach((item) => { item.hidden = true; });
+        menu.hidden = !isHidden;
+      });
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.choice-menu') && !event.target.closest('.choice-toggle')) {
+        document.querySelectorAll('.choice-menu').forEach((item) => { item.hidden = true; });
+      }
+    });
+    document.getElementById('newBadgeButton').addEventListener('click', async () => {
+      const name = prompt('请输入新标记名称');
+      if (!name) return;
+      try {
+        await api('POST', '/api/badges', { name });
+        await load();
+        document.querySelector('input[name="badge"]').value = name;
+        showStatus('标记已新建');
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    });
     const contentInput = document.querySelector('textarea[name="content"]');
     function insertAtCursor(textarea, text) {
       const start = textarea.selectionStart ?? textarea.value.length;
@@ -749,6 +827,12 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/tags") {
       createTag(body.name, body.slug);
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/badges") {
+      addBadge(body.name);
       sendJson(res, 200, { ok: true });
       return;
     }
