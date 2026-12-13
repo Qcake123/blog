@@ -20,6 +20,7 @@ const CATEGORIES_FILE = path.join(CONTENT_DIR, "categories.json");
 const TAGS_FILE = path.join(CONTENT_DIR, "tags.json");
 const TIMELINE_FILE = path.join(CONTENT_DIR, "timeline.json");
 const PROFILE_FILE = path.join(CONTENT_DIR, "profile.md");
+const IMAGE_SOURCE_DIRS = ["C:\\Users\\28970\\Documents\\Obsidian Vault"];
 
 function readJson(file, fallback) {
   try {
@@ -299,11 +300,10 @@ function saveProfile(input) {
 }
 
 function saveImage(input) {
-  const originalName = path.basename(input.filename ?? "");
+  const originalName = path.basename(input.filename ?? `pasted-${Date.now()}.png`);
   const safeName = originalName
     .replace(/[\\/:*?"<>|]/g, "-")
-    .replace(/\s+/g, "-")
-    .toLowerCase();
+    .replace(/\s+/g, "-");
   if (!/^data:image\/(png|jpe?g|gif|webp);base64,/.test(input.data ?? "")) {
     throw new Error("只支持 png、jpg、gif、webp 图片");
   }
@@ -313,6 +313,54 @@ function saveImage(input) {
   fs.mkdirSync(imagesDir, { recursive: true });
   fs.writeFileSync(path.join(imagesDir, safeName), Buffer.from(base64, "base64"));
   return `/images/${safeName}`;
+}
+
+function findImageFile(name) {
+  const fileName = path.basename(name);
+  for (const sourceDir of IMAGE_SOURCE_DIRS) {
+    const direct = path.join(sourceDir, fileName);
+    if (fs.existsSync(direct)) {
+      return direct;
+    }
+
+    if (!fs.existsSync(sourceDir)) {
+      continue;
+    }
+    for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        const nested = path.join(sourceDir, entry.name, fileName);
+        if (fs.existsSync(nested)) {
+          return nested;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function resolveObsidianImages(markdown) {
+  const pattern = /!\[\[([^\]]+)\]\]/g;
+  let match;
+  let resolved = markdown;
+  const missing = [];
+  const imagesDir = path.join(ROOT, "public", "images");
+  fs.mkdirSync(imagesDir, { recursive: true });
+
+  while ((match = pattern.exec(markdown)) !== null) {
+    const sourceName = match[1].trim();
+    const sourceFile = findImageFile(sourceName);
+    if (!sourceFile) {
+      missing.push(sourceName);
+      continue;
+    }
+
+    const safeName = path.basename(sourceFile).replace(/[\\/:*?"<>|]/g, "-");
+    const targetFile = path.join(imagesDir, safeName);
+    fs.copyFileSync(sourceFile, targetFile);
+    resolved = resolved.replace(match[0], `![${safeName}](/images/${safeName})`);
+  }
+
+  return { markdown: resolved, missing };
 }
 
 const adminHtml = `<!doctype html>
@@ -380,10 +428,7 @@ const adminHtml = `<!doctype html>
             <label>标签</label><input name="tags" placeholder="用逗号分隔" />
             <label>英文短名</label><input name="slug" placeholder="留空则自动生成" />
             <label>正文 Markdown</label><textarea name="content" required></textarea>
-            <label>上传图片</label>
-            <input type="file" id="imageFile" accept="image/*" />
-            <div class="actions"><button class="primary" type="button" id="imageUploadButton">上传图片</button></div>
-            <p id="imageResult" style="margin:.5rem 0 0;color:var(--muted);font-size:.85rem"></p>
+            <small style="display:block;margin-top:.35rem;color:var(--muted);font-size:.8rem">可直接 Ctrl+V 粘贴图片；Obsidian 的 ![[图片名]] 会自动解析。</small>
             <div class="actions"><button class="primary" type="submit">保存</button></div>
           </form>
           <div class="card">
@@ -562,24 +607,49 @@ const adminHtml = `<!doctype html>
     submitForm('categoryForm', '/api/categories');
     submitForm('timelineForm', '/api/timeline');
     submitForm('profileForm', '/api/profile');
-    document.getElementById('imageUploadButton').addEventListener('click', async () => {
-      const fileInput = document.getElementById('imageFile');
-      const file = fileInput.files[0];
-      if (!file) {
-        showStatus('请先选择图片', true);
+    const contentInput = document.querySelector('textarea[name="content"]');
+    function insertAtCursor(textarea, text) {
+      const start = textarea.selectionStart ?? textarea.value.length;
+      const end = textarea.selectionEnd ?? textarea.value.length;
+      textarea.value = textarea.value.slice(0, start) + text + textarea.value.slice(end);
+      textarea.selectionStart = textarea.selectionEnd = start + text.length;
+      textarea.focus();
+    }
+    contentInput.addEventListener('paste', async (event) => {
+      const items = Array.from(event.clipboardData?.items ?? []);
+      const imageItems = items.filter((item) => item.kind === 'file' && item.type.startsWith('image/'));
+      if (imageItems.length > 0) {
+        event.preventDefault();
+        for (const item of imageItems) {
+          const file = item.getAsFile();
+          if (!file) continue;
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          try {
+            const payload = await api('POST', '/api/images', { filename: file.name, data: dataUrl });
+            insertAtCursor(contentInput, '![图片](' + payload.path + ')\n');
+          } catch (error) {
+            showStatus(error.message, true);
+          }
+        }
+        showStatus('图片已粘贴到正文');
         return;
       }
-      const reader = new FileReader();
-      reader.onload = async () => {
+
+      setTimeout(async () => {
+        if (!contentInput.value.includes('![[')) return;
         try {
-          const payload = await api('POST', '/api/images', { filename: file.name, data: reader.result });
-          document.getElementById('imageResult').textContent = '上传成功，Markdown 中请使用：' + payload.path;
-          showStatus('图片已保存到本地');
+          const payload = await api('POST', '/api/resolve-images', { markdown: contentInput.value });
+          contentInput.value = payload.markdown;
+          showStatus(payload.missing.length ? '部分图片未找到：' + payload.missing.join('、') : 'Obsidian 图片已自动处理');
         } catch (error) {
           showStatus(error.message, true);
         }
-      };
-      reader.readAsDataURL(file);
+      }, 50);
     });
     document.getElementById('publishButton').addEventListener('click', async () => {
       try {
@@ -670,6 +740,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/images") {
       const imagePath = saveImage(body);
       sendJson(res, 200, { ok: true, path: imagePath });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/resolve-images") {
+      const result = resolveObsidianImages(String(body.markdown ?? ""));
+      sendJson(res, 200, { ok: true, ...result });
       return;
     }
 
