@@ -329,6 +329,8 @@ const adminHtml = `<!doctype html>
     .primary, .danger { border:0; border-radius:6px; padding:.5rem .8rem; color:#fff; }
     .primary { background:var(--accent); }
     .danger { background:var(--danger); }
+    .header-actions { display:flex; align-items:center; gap:.6rem; }
+    .header-actions span { color:var(--muted); font-size:.82rem; }
     .item { display:flex; align-items:center; justify-content:space-between; gap:.7rem; padding:.65rem 0; border-bottom:1px solid var(--border); }
     .item:last-child { border-bottom:0; }
     .item strong { display:block; }
@@ -339,7 +341,7 @@ const adminHtml = `<!doctype html>
   </style>
 </head>
 <body>
-  <header><div class="wrap"><h1>博客内容管理</h1><span id="publishMode"></span></div></header>
+  <header><div class="wrap"><h1>博客内容管理</h1><div class="header-actions"><span id="publishMode"></span><button id="publishButton" class="primary">确认更新</button></div></div></header>
   <div class="wrap">
     <nav id="tabs">
       <button class="tab active" data-panel="posts">文章</button>
@@ -361,7 +363,7 @@ const adminHtml = `<!doctype html>
             <label>标签</label><input name="tags" placeholder="用逗号分隔" />
             <label>英文短名</label><input name="slug" placeholder="留空则自动生成" />
             <label>正文 Markdown</label><textarea name="content" required></textarea>
-            <div class="actions"><button class="primary" type="submit">保存并发布</button></div>
+            <div class="actions"><button class="primary" type="submit">保存</button></div>
           </form>
           <div class="card">
             <h2>现有文章</h2>
@@ -376,7 +378,7 @@ const adminHtml = `<!doctype html>
             <h2>新建标签</h2>
             <label>标签名</label><input name="name" required />
             <label>英文短名</label><input name="slug" placeholder="留空则自动生成" />
-            <div class="actions"><button class="primary" type="submit">保存并发布</button></div>
+            <div class="actions"><button class="primary" type="submit">保存</button></div>
           </form>
           <div class="card"><h2>现有标签</h2><div id="tagList"></div></div>
         </div>
@@ -389,7 +391,7 @@ const adminHtml = `<!doctype html>
             <label>分类名</label><input name="name" required />
             <label>英文短名</label><input name="slug" placeholder="留空则自动生成" />
             <label>说明</label><input name="description" />
-            <div class="actions"><button class="primary" type="submit">保存并发布</button></div>
+            <div class="actions"><button class="primary" type="submit">保存</button></div>
           </form>
           <div class="card"><h2>现有分类</h2><div id="categoryList"></div></div>
         </div>
@@ -402,7 +404,7 @@ const adminHtml = `<!doctype html>
             <label>日期</label><input name="date" type="date" required />
             <label>标题</label><input name="title" required />
             <label>说明</label><input name="description" />
-            <div class="actions"><button class="primary" type="submit">保存并发布</button></div>
+            <div class="actions"><button class="primary" type="submit">保存</button></div>
           </form>
           <div class="card"><h2>现有时间线</h2><div id="timelineList"></div></div>
         </div>
@@ -414,7 +416,7 @@ const adminHtml = `<!doctype html>
           <label>昵称</label><input name="nickname" required />
           <label>头像路径</label><input name="avatar" />
           <label>简介</label><textarea name="bio"></textarea>
-          <div class="actions"><button class="primary" type="submit">保存并发布</button></div>
+          <div class="actions"><button class="primary" type="submit">保存</button></div>
         </form>
       </section>
 
@@ -507,19 +509,19 @@ const adminHtml = `<!doctype html>
       const category = event.target.closest('[data-delete-category]');
       const timeline = event.target.closest('[data-delete-timeline]');
       if (post && confirm('确定删除这篇文章？')) {
-        try { await api('DELETE', '/api/posts', { slug: post.dataset.deletePost }); showStatus('已删除并发布'); await load(); }
+        try { await api('DELETE', '/api/posts', { slug: post.dataset.deletePost }); showStatus('已删除，等待确认更新'); await load(); }
         catch (error) { showStatus(error.message, true); }
       }
       if (tag && confirm('确定删除这个标签？会从所有文章中移除。')) {
-        try { await api('DELETE', '/api/tags', { name: tag.dataset.deleteTag }); showStatus('已删除并发布'); await load(); }
+        try { await api('DELETE', '/api/tags', { name: tag.dataset.deleteTag }); showStatus('已删除，等待确认更新'); await load(); }
         catch (error) { showStatus(error.message, true); }
       }
       if (category && confirm('确定删除这个分类？')) {
-        try { await api('DELETE', '/api/categories', { slug: category.dataset.deleteCategory }); showStatus('已删除并发布'); await load(); }
+        try { await api('DELETE', '/api/categories', { slug: category.dataset.deleteCategory }); showStatus('已删除，等待确认更新'); await load(); }
         catch (error) { showStatus(error.message, true); }
       }
       if (timeline && confirm('确定删除这条时间线？')) {
-        try { await api('DELETE', '/api/timeline', { index: Number(timeline.dataset.deleteTimeline) }); showStatus('已删除并发布'); await load(); }
+        try { await api('DELETE', '/api/timeline', { index: Number(timeline.dataset.deleteTimeline) }); showStatus('已删除，等待确认更新'); await load(); }
         catch (error) { showStatus(error.message, true); }
       }
     });
@@ -529,7 +531,7 @@ const adminHtml = `<!doctype html>
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const data = Object.fromEntries(new FormData(form).entries());
-        try { await api('POST', path, data); form.reset(); setDateDefaults(); showStatus('已保存并发布'); await load(); }
+        try { await api('POST', path, data); form.reset(); setDateDefaults(); showStatus('已保存，等待确认更新'); await load(); }
         catch (error) { showStatus(error.message, true); }
       });
     }
@@ -539,6 +541,14 @@ const adminHtml = `<!doctype html>
     submitForm('categoryForm', '/api/categories');
     submitForm('timelineForm', '/api/timeline');
     submitForm('profileForm', '/api/profile');
+    document.getElementById('publishButton').addEventListener('click', async () => {
+      try {
+        await api('POST', '/api/publish');
+        showStatus('已提交并推送到 GitHub');
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    });
     load();
   </script>
 </body>
@@ -556,7 +566,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/state") {
       sendJson(res, 200, {
         ok: true,
-        publishMode: shouldPublish ? "自动发布已开启" : "测试模式，不发布",
+        publishMode: shouldPublish ? "修改后请点右上角确认更新" : "测试模式，不发布",
         data: readState(),
       });
       return;
@@ -565,64 +575,61 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     if (req.method === "POST" && url.pathname === "/api/posts") {
       const slug = await createPost(body);
-      await publish(`Add post ${slug}`);
       sendJson(res, 200, { ok: true, slug });
       return;
     }
 
     if (req.method === "DELETE" && url.pathname === "/api/posts") {
       deletePost(body.slug);
-      await publish(`Delete post ${body.slug}`);
       sendJson(res, 200, { ok: true });
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/api/tags") {
       createTag(body.name, body.slug);
-      await publish(`Add tag ${body.name}`);
       sendJson(res, 200, { ok: true });
       return;
     }
 
     if (req.method === "DELETE" && url.pathname === "/api/tags") {
       deleteTag(body.name);
-      await publish(`Delete tag ${body.name}`);
       sendJson(res, 200, { ok: true });
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/api/categories") {
       createCategory(body);
-      await publish(`Add category ${body.name}`);
       sendJson(res, 200, { ok: true });
       return;
     }
 
     if (req.method === "DELETE" && url.pathname === "/api/categories") {
       deleteCategory(body.slug);
-      await publish(`Delete category ${body.slug}`);
       sendJson(res, 200, { ok: true });
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/api/timeline") {
       createTimeline(body);
-      await publish(`Add timeline ${body.title}`);
       sendJson(res, 200, { ok: true });
       return;
     }
 
     if (req.method === "DELETE" && url.pathname === "/api/timeline") {
       deleteTimeline(body.index);
-      await publish("Delete timeline item");
       sendJson(res, 200, { ok: true });
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/api/profile") {
       saveProfile(body);
-      await publish("Update profile");
       sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/publish") {
+      const result = await publish("Update content from admin");
+      sendJson(res, 200, { ok: true, ...result });
       return;
     }
 
@@ -634,5 +641,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`博客内容管理已启动：http://${HOST}:${PORT}`);
-  console.log(shouldPublish ? "保存或删除后会自动发布。" : "测试模式：只修改本地文件，不自动发布。");
+  console.log(shouldPublish ? "修改内容后，请在网页右上角点“确认更新”发布。" : "测试模式：只修改本地文件，不自动发布。");
 });
