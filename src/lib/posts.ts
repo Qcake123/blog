@@ -4,21 +4,37 @@ import { createHash } from "node:crypto";
 import matter from "gray-matter";
 
 const postsDirectory = path.join(process.cwd(), "content", "posts");
+const tagsFile = path.join(process.cwd(), "content", "tags.json");
 
-const knownTagSlugs: Record<string, string> = {
-  调试器: "debugger",
-  "环境搭建": "environment",
-  基础: "basics",
-  入门: "getting-started",
-  方法: "methodology",
-  复盘: "review",
-  "文件格式": "file-format",
-  "静态分析": "static-analysis",
-  PE: "pe",
-  Ghidra: "ghidra",
-  Writeup: "writeup",
-  x64dbg: "x64dbg",
-};
+interface TagDefinition {
+  name: string;
+  slug: string;
+}
+
+function readTagDefinitions(): TagDefinition[] {
+  try {
+    const raw = fs.readFileSync(tagsFile, "utf8");
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.flatMap((item) => {
+      if (
+        typeof item === "object" &&
+        item !== null &&
+        "name" in item &&
+        "slug" in item &&
+        typeof item.name === "string" &&
+        typeof item.slug === "string"
+      ) {
+        return [item as TagDefinition];
+      }
+      return [];
+    });
+  } catch {
+    return [];
+  }
+}
 
 export interface Post {
   slug: string;
@@ -97,9 +113,9 @@ export function getPostsByTag(tag: string): Post[] {
 }
 
 export function getTagSlug(tag: string): string {
-  const known = knownTagSlugs[tag];
-  if (known) {
-    return known;
+  const definition = readTagDefinitions().find((item) => item.name === tag);
+  if (definition) {
+    return definition.slug;
   }
 
   const ascii = tag
@@ -133,8 +149,20 @@ export function getAllTags(): TagInfo[] {
     }
   }
 
-  return Array.from(counts.entries())
-    .map(([name, count]) => ({ name, slug: getTagSlug(name), count }))
+  const names = new Set<string>();
+  for (const definition of readTagDefinitions()) {
+    names.add(definition.name);
+  }
+  for (const name of counts.keys()) {
+    names.add(name);
+  }
+
+  return Array.from(names)
+    .map((name) => ({
+      name,
+      slug: getTagSlug(name),
+      count: counts.get(name) ?? 0,
+    }))
     .sort((a, b) => {
       if (a.count !== b.count) {
         return b.count - a.count;
