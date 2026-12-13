@@ -298,6 +298,23 @@ function saveProfile(input) {
   );
 }
 
+function saveImage(input) {
+  const originalName = path.basename(input.filename ?? "");
+  const safeName = originalName
+    .replace(/[\\/:*?"<>|]/g, "-")
+    .replace(/\s+/g, "-")
+    .toLowerCase();
+  if (!/^data:image\/(png|jpe?g|gif|webp);base64,/.test(input.data ?? "")) {
+    throw new Error("只支持 png、jpg、gif、webp 图片");
+  }
+
+  const base64 = String(input.data).split(",")[1];
+  const imagesDir = path.join(ROOT, "public", "images");
+  fs.mkdirSync(imagesDir, { recursive: true });
+  fs.writeFileSync(path.join(imagesDir, safeName), Buffer.from(base64, "base64"));
+  return `/images/${safeName}`;
+}
+
 const adminHtml = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -363,6 +380,10 @@ const adminHtml = `<!doctype html>
             <label>标签</label><input name="tags" placeholder="用逗号分隔" />
             <label>英文短名</label><input name="slug" placeholder="留空则自动生成" />
             <label>正文 Markdown</label><textarea name="content" required></textarea>
+            <label>上传图片</label>
+            <input type="file" id="imageFile" accept="image/*" />
+            <div class="actions"><button class="primary" type="button" id="imageUploadButton">上传图片</button></div>
+            <p id="imageResult" style="margin:.5rem 0 0;color:var(--muted);font-size:.85rem"></p>
             <div class="actions"><button class="primary" type="submit">保存</button></div>
           </form>
           <div class="card">
@@ -541,6 +562,25 @@ const adminHtml = `<!doctype html>
     submitForm('categoryForm', '/api/categories');
     submitForm('timelineForm', '/api/timeline');
     submitForm('profileForm', '/api/profile');
+    document.getElementById('imageUploadButton').addEventListener('click', async () => {
+      const fileInput = document.getElementById('imageFile');
+      const file = fileInput.files[0];
+      if (!file) {
+        showStatus('请先选择图片', true);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const payload = await api('POST', '/api/images', { filename: file.name, data: reader.result });
+          document.getElementById('imageResult').textContent = '上传成功，Markdown 中请使用：' + payload.path;
+          showStatus('图片已保存到本地');
+        } catch (error) {
+          showStatus(error.message, true);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
     document.getElementById('publishButton').addEventListener('click', async () => {
       try {
         await api('POST', '/api/publish');
@@ -624,6 +664,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/profile") {
       saveProfile(body);
       sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/images") {
+      const imagePath = saveImage(body);
+      sendJson(res, 200, { ok: true, path: imagePath });
       return;
     }
 
