@@ -402,7 +402,10 @@ function resolveObsidianImages(markdown) {
       continue;
     }
 
-    const safeName = path.basename(sourceFile).replace(/[\\/:*?"<>|]/g, "-");
+    const safeName = path
+      .basename(sourceFile)
+      .replace(/[\\/:*?"<>|]/g, "-")
+      .replace(/\s+/g, "-");
     const targetFile = path.join(imagesDir, safeName);
     fs.copyFileSync(sourceFile, targetFile);
     resolved = resolved.replace(match[0], `![${safeName}](/images/${safeName})`);
