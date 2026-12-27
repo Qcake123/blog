@@ -46,5 +46,17 @@
   {
     "name": "复盘",
     "slug": "review"
+  },
+  {
+    "name": "GEEK26",
+    "slug": "geek26"
+  },
+  {
+    "name": "CTF",
+    "slug": "ctf"
+  },
+  {
+    "name": "复现",
+    "slug": "tag-my5xkhf2"
   }
 ]
